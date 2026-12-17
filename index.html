@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d1b">
+<title>ReadIt — Read text aloud</title>
+<style>
+:root{color-scheme:dark;--bg:#090d1b;--panel:#121a2e;--line:#263653;--muted:#aab7d0;--accent:#8b7cff;--cyan:#54d7e8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 85% 5%,#22204b 0,transparent 34%),var(--bg);color:#f5f7ff;font:16px system-ui,-apple-system,Segoe UI,sans-serif;padding:24px 14px}
+main{max-width:720px;margin:0 auto}.brand{display:flex;align-items:center;gap:12px;margin:14px 0 28px}.logo{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,var(--accent),var(--cyan));display:grid;place-items:center;font-size:24px;color:#08101d}.brand strong{font-size:21px}.brand small{display:block;color:var(--muted);font-size:12px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.08;margin:0 0 10px}p{color:var(--muted);line-height:1.55}.panel{background:rgba(18,26,46,.94);border:1px solid var(--line);border-radius:22px;padding:20px;margin-top:22px;box-shadow:0 16px 50px #0003}
+label{display:block;font-weight:650;margin:16px 0 8px}textarea,select,input{width:100%;border:1px solid var(--line);background:#0b1222;color:#fff;border-radius:12px;padding:13px;font:inherit}textarea{min-height:180px;resize:vertical}input[type=range]{padding:0;accent-color:var(--accent)}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{border:0;border-radius:12px;padding:13px 18px;font:700 15px system-ui;cursor:pointer}.primary{background:linear-gradient(120deg,var(--accent),#5c9cff);color:#fff;flex:1}.secondary{background:#25324d;color:#fff}.status{min-height:24px;margin:14px 0 0;color:var(--cyan);font-size:14px}.hint{font-size:13px}.settings{display:grid;grid-template-columns:1fr 1fr;gap:14px}.settings>div{min-width:0}.foot{font-size:12px;text-align:center;margin:24px 0;color:#8290aa}
+@media(max-width:520px){body{padding:16px 12px}.panel{padding:16px}.settings{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="logo">▶</div><div><strong>ReadIt</strong><small>Your text, spoken aloud</small></div></div>
+  <h1>Listen instead of reading.</h1>
+  <p>Paste a message, note, or text from a webpage. ReadIt will speak it aloud using your phone or computer's built-in voice.</p>
+  <section class="panel">
+    <label for="text">Text to read</label>
+    <textarea id="text" placeholder="Paste a message or any text here..."></textarea>
+    <div class="actions">
+      <button class="primary" id="read">▶ Read aloud</button>
+      <button class="secondary" id="pause">Pause</button>
+      <button class="secondary" id="stop">Stop</button>
+    </div>
+    <div class="status" id="status" aria-live="polite">Ready. Paste some text to begin.</div>
+  </section>
+  <section class="panel">
+    <strong>Voice settings</strong>
+    <label for="voice">Voice</label><select id="voice"><option value="">Default device voice</option></select>
+    <div class="settings">
+      <div><label for="speed">Speed: <span id="speedValue">1.0×</span></label><input id="speed" type="range" min="0.6" max="1.8" step="0.1" value="1"></div>
+      <div><label for="pitch">Pitch: <span id="pitchValue">1.0</span></label><input id="pitch" type="range" min="0.6" max="1.6" step="0.1" value="1"></div>
+    </div>
+    <p class="hint">Tip: On Android, your available voices come from the text-to-speech engine in your phone settings.</p>
+  </section>
+  <p class="foot">ReadIt runs in your browser. Your pasted text is spoken on your device and is not sent to a ReadIt server.</p>
+</main>
+<script>
+const textBox=document.getElementById('text'),voiceSelect=document.getElementById('voice'),statusBox=document.getElementById('status');
+const speed=document.getElementById('speed'),pitch=document.getElementById('pitch');
+let voices=[];
+function loadVoices(){voices=speechSynthesis.getVoices();const selected=voiceSelect.value;voiceSelect.innerHTML='<option value="">Default device voice</option>';voices.forEach((v,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=v.name+' ('+v.lang+')';voiceSelect.appendChild(o)});if(selected)voiceSelect.value=selected}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}else{statusBox.textContent='This browser does not support speech reading. Try Chrome.';document.getElementById('read').disabled=true}
+document.getElementById('read').addEventListener('click',()=>{const value=textBox.value.trim();if(!value){statusBox.textContent='Paste some text first.';return}if(!('speechSynthesis'in window)){statusBox.textContent='Speech reading is not supported in this browser.';return}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(value);utterance.rate=Number(speed.value);utterance.pitch=Number(pitch.value);if(voiceSelect.value!=='')utterance.voice=voices[Number(voiceSelect.value)];utterance.onstart=()=>statusBox.textContent='Reading aloud…';utterance.onend=()=>statusBox.textContent='Finished reading.';utterance.onerror=()=>statusBox.textContent='Could not play the selected voice. Try the default voice.';speechSynthesis.speak(utterance)});
+document.getElementById('pause').addEventListener('click',()=>{if(speechSynthesis.speaking){if(speechSynthesis.paused){speechSynthesis.resume();statusBox.textContent='Reading…'}else{speechSynthesis.pause();statusBox.textContent='Paused.'}}});
+document.getElementById('stop').addEventListener('click',()=>{speechSynthesis.cancel();statusBox.textContent='Stopped.'});
+speed.addEventListener('input',()=>document.getElementById('speedValue').textContent=Number(speed.value).toFixed(1)+'×');
+pitch.addEventListener('input',()=>document.getElementById('pitchValue').textContent=Number(pitch.value).toFixed(1));
+</script>
+</body>
+</html>
