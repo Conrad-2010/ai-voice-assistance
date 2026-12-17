@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "ReadIt - Message Reader",
+  "version": "1.0.0",
+  "description": "Read newly appearing page text aloud when you enable it for the tab.",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_popup": "popup.html", "default_title": "ReadIt" }
+}
